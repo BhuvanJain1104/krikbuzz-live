@@ -8,7 +8,7 @@ The goal is to deliver a fast, interactive match experience where fans can follo
 
 ## 🚀 Project Status
 
-Currently under development as part of India AI Open – Round 2.
+Currently under development as part of **India AI Open – Round 2**.
 
 ### Technology Stack
 
@@ -18,20 +18,32 @@ Currently under development as part of India AI Open – Round 2.
 | Backend | Node.js + Express.js |
 | Database | MongoDB Atlas |
 | ODM | Mongoose |
-| Realtime | Socket.IO |
+| Realtime | WebSocket (`ws`) |
 | Authentication | JWT |
 | Password Security | bcryptjs |
-| AI Integration | Gemini (planned/in development) |
+| AI Integration | Gemini (planned) |
 
-## ✨ Planned Features
+## ✨ Features
+
+### Implemented
 
 - User registration and login.
-- Role-based authentication (Fan and Admin).
-- Live cricket scoreboard.
-- Ball-by-ball match updates.
+- JWT authentication and role-based authorization (Fan and Admin).
+- MongoDB Atlas integration.
+- Match and ball data models.
+- Live match scoreboard.
+- Persistent ball-by-ball events with sequential IDs.
 - Automatic demo match simulator.
-- Realtime WebSocket communication.
+- WebSocket live broadcasting.
+- Ordered historical replay when a fan reconnects.
+- Automatic innings transitions.
+- Match completion and result calculation.
+- Match and ball-history REST APIs.
+
+### Under Development
+
 - Over-by-over fan predictions.
+- Prediction locking and scoring.
 - Live prediction leaderboard.
 - Realtime fan chat.
 - AI-powered commentary.
@@ -54,22 +66,23 @@ krikbuzz-live/
 │   ├── middleware/
 │   ├── models/
 │   ├── routes/
+│   ├── scripts/
 │   ├── services/
-│   ├── sockets/
-│   ├── utils/
+│   ├── socket/
 │   ├── .env.example
 │   ├── server.js
 │   └── package.json
 │
 ├── .gitignore
-└── README.md
+├── README.md
+└── ARCHITECTURE.md
 ```
 
 ## ⚙️ Getting Started
 
 ### Prerequisites
 
-- Node.js (22 recommended for this project)
+- Node.js 22 recommended
 - npm
 - MongoDB Atlas account
 - Git
@@ -128,46 +141,68 @@ The frontend runs at:
 
 ## 🔌 API Endpoints
 
-### Currently implemented
+### Implemented endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/health` | Backend health check |
 | POST | `/api/auth/signup` | Register a user |
 | POST | `/api/auth/login` | Authenticate a user |
+| GET | `/api/auth/me` | Get authenticated user |
+| GET | `/api/matches` | Get available matches |
+| GET | `/api/matches/:id/balls?since=0` | Get ball history after a sequence number |
 
-### Required endpoints under development
+### Planned endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/matches` | Get matches |
-| GET | `/api/matches/:id/balls` | Get ball history |
 | POST | `/api/matches/:id/predictions` | Submit prediction |
 | GET | `/api/matches/:id/leaderboard` | Get leaderboard |
 | POST | `/api/matches/:id/chat` | Send chat message |
 | POST | `/api/matches/:id/ask` | Ask the match |
 | POST | `/api/matches/:id/simulate` | Admin match simulation |
 
-WebSocket endpoint:
+### WebSocket
 
-`/ws?matchId=demo&since=0`
+Endpoint:
 
-The realtime contract and implementation will be documented as development progresses.
+```text
+ws://localhost:5000/ws?matchId=demo&since=0
+```
+
+The WebSocket connection provides:
+
+- Live ball events.
+- Increasing sequence numbers.
+- Historical replay after reconnecting.
+- Ordered delivery of missed events before live updates resume.
+
+Each ball event is sent with:
+
+```json
+{
+  "type": "ball",
+  "seq": 1
+}
+```
+
+The actual event also includes match and delivery information.
 
 ## 🧪 Testing
 
 Testing is being developed alongside the application.
 
-Planned coverage includes:
+Current development scripts cover:
 
-- Authentication and authorization.
-- Match scoring and ball sequencing.
-- WebSocket delivery and reconnect replay.
-- Prediction locking and scoring.
-- Chat rate limiting and moderation.
-- AI response grounding.
+- Ball event creation.
+- Match service and scoreboard updates.
+- Automatic ball generation.
+- Innings transitions.
+- Match result calculation.
+- WebSocket broadcasting.
+- Historical replay and reconnect-to-live behaviour.
 
-Test commands will be added as automated test suites are implemented.
+The scripts are available in `server/scripts/`.
 
 ## 📋 Feature Status
 
@@ -177,14 +212,18 @@ Test commands will be added as automated test suites are implemented.
 | Express backend setup | Completed |
 | MongoDB Atlas connection | Completed |
 | User database model | Completed |
-| Signup API | Implemented |
-| Login API | Implemented |
-| JWT middleware | Pending |
-| Match simulator | Pending |
-| WebSocket live feed | Pending |
+| Signup and login APIs | Completed |
+| JWT authentication | Completed |
+| Role-based authorization | Completed |
+| Match and Ball models | Completed |
+| Match REST APIs | Completed |
+| Automatic match simulator | Completed |
+| Scoreboard and innings management | Completed |
+| WebSocket live feed | Completed |
+| Historical reconnect replay | Completed |
 | Predictions | Pending |
 | Leaderboard | Pending |
-| Fan chat | Pending |
+| Fan chat and moderation | Pending |
 | AI features | Pending |
 | Deployment | Pending |
 
@@ -195,35 +234,23 @@ The application follows a client-server architecture.
 - React handles the user interface.
 - Express exposes REST APIs.
 - MongoDB Atlas stores application data.
-- Socket.IO handles realtime communication.
-- AI services provide commentary, moderation and match Q&A.
+- Mongoose manages database models.
+- Standard WebSocket communication handles live match events.
+- JWT secures authenticated routes.
+- AI services are planned for commentary, moderation and match Q&A.
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for the detailed system design. This document will be expanded as the architecture is implemented.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the detailed system design.
 
 ## 🤖 AI Usage Log
 
-AI tools are intended to support the following application features:
+Planned AI capabilities:
 
 - Ball-by-ball commentary generated from match events.
 - Match-related question answering using stored match data.
 - Fan chat moderation.
 
-Actual models, prompts, grounding methods, moderation behaviour and limitations will be documented here after implementation.
-
-## 🔐 Security
-
-- Passwords are hashed using bcryptjs.
-- Authentication uses JWT.
-- Environment secrets are kept outside version control.
-- Role-based authorization will protect administrative operations.
-- API rate limiting is used for authentication requests.
-
-## 📌 Submission
-
-Built for **India AI Open – Round 2**.
-
-Repository: https://github.com/BhuvanJain1104/krikbuzz-live
+Actual models, prompts, grounding methods, moderation behaviour and limitations will be documented after implementation.
 
 ---
 
-*Built with ❤️ for cricket fans.*
+**Built for cricket fans. 🏏**
