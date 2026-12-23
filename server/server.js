@@ -8,13 +8,16 @@ const { Server } = require("socket.io");
 const connectDB = require("./config/db");
 const dns = require("node:dns");
 const authRoutes = require("./routes/authRoutes");
+const matchRoutes = require("./routes/matchRoutes");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 // Load environment variables first
 dotenv.config();
-
+const setupWebSocket = require("./socket/websocketServer");
 const app = express();
 const server = http.createServer(app);
-
+const { startBallGenerator } = require("./services/ballGenerator");
+// Initialize standard WebSocket server
+const wss = setupWebSocket(server);
 // Middleware
 app.use(helmet());
 
@@ -24,6 +27,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/matches", matchRoutes);
 // Socket.IO initialization
 const io = new Server(server, {
     cors: {
@@ -57,6 +61,9 @@ const startServer = async () => {
 
         server.listen(PORT, () => {
             console.log(`Krikbuzz Live server running on port ${PORT}`);
+
+            // Start automatic ball generation
+            startBallGenerator();
         });
     } catch (error) {
         console.error("Server startup failed:", error.message);
