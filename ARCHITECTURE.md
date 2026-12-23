@@ -4,9 +4,9 @@
 
 Krikbuzz Live is a mobile-first, real-time cricket match centre designed to deliver live scores, ball-by-ball updates, fan predictions, leaderboards, realtime chat and AI-powered match insights.
 
-The application follows a client-server architecture with a React frontend, Node.js backend, MongoDB database and Socket.IO for realtime communication.
+The application follows a client-server architecture with a React frontend, Node.js backend, MongoDB database and standard WebSocket communication.
 
-The system is being developed for India AI Open – Round 2.
+The system is being developed for **India AI Open – Round 2**.
 
 ## 2. Technology Stack
 
@@ -17,7 +17,7 @@ The system is being developed for India AI Open – Round 2.
 | API | Express.js | REST endpoints |
 | Database | MongoDB Atlas | Persistent data storage |
 | ODM | Mongoose | Database schemas and queries |
-| Realtime | Socket.IO | Bidirectional communication |
+| Realtime | WebSocket (`ws`) | Live event communication |
 | Authentication | JWT | User authentication |
 | Password Security | bcryptjs | Password hashing |
 | AI | Gemini (planned) | Commentary, Q&A and moderation |
@@ -29,26 +29,24 @@ flowchart TD
     A[Fan / Admin] <--> B[React + Vite Frontend]
 
     B --> C[Express REST API]
-    B <--> D[Socket.IO Hub]
+    B <--> D[WebSocket Endpoint /ws]
 
-    C --> E[Authentication]
-    C --> F[Match and Prediction Services]
-    C --> G[Chat and Ask Services]
+    C --> E[Authentication and Authorization]
+    C --> F[Match Controller and Services]
+    C --> G[Future Prediction and Chat Services]
 
-    D <--> H[Match Event Broadcaster]
+    F --> H[Match Simulator]
+    H --> I[Match Service]
+    I --> J[(MongoDB Atlas)]
 
-    H --> I[Ball Simulator]
+    I --> K[WebSocket Broadcaster]
+    K --> D
 
-    E --> J[(MongoDB Atlas)]
-    F --> J
-    G --> J
-    H --> J
-
-    G --> K[Gemini AI Services]
-    H --> K
+    G --> L[Future Gemini AI Services]
+    L --> J
 ```
 
-This represents the intended complete architecture. Components marked as planned will be implemented and verified during development.
+The diagram represents the current architecture and planned extensions. Prediction, chat and AI services are not yet implemented.
 
 ## 4. Frontend Architecture
 
@@ -64,13 +62,13 @@ Responsibilities:
 - Provide an Ask the Match interface.
 - Handle loading, error and empty states.
 
-The frontend communicates with the backend through REST APIs and realtime Socket.IO connections.
+The frontend communicates with the backend through REST APIs and WebSocket connections.
 
 ## 5. Backend Architecture
 
 The backend uses Node.js and Express.js.
 
-The server follows a modular structure:
+The current server structure is:
 
 ```text
 server/
@@ -79,52 +77,63 @@ server/
 │   └── db.js
 │
 ├── controllers/
-│   └── authController.js
+│   ├── authController.js
+│   └── matchController.js
 │
 ├── middleware/
+│   └── authMiddleware.js
 │
 ├── models/
-│   └── User.js
+│   ├── User.js
+│   ├── Match.js
+│   └── Ball.js
 │
 ├── routes/
-│   └── authRoutes.js
+│   ├── authRoutes.js
+│   └── matchRoutes.js
+│
+├── scripts/
+│   ├── seedMatch.js
+│   └── testing and maintenance scripts
 │
 ├── services/
+│   ├── matchService.js
+│   ├── ballGenerator.js
+│   └── matchResultService.js
 │
-├── sockets/
+├── socket/
+│   ├── socketManager.js
+│   └── websocketServer.js
 │
-├── utils/
-│
-├── .env
 ├── .env.example
-├── package.json
-└── server.js
+├── server.js
+└── package.json
 ```
 
 ### Responsibilities
 
 - `config`: Database configuration.
 - `controllers`: Handle incoming API requests.
-- `middleware`: Authentication, authorization and request validation.
+- `middleware`: Authentication and authorization.
 - `models`: MongoDB data schemas.
 - `routes`: API endpoint definitions.
-- `services`: Business logic, simulation and AI integration.
-- `sockets`: Realtime event handling.
-- `utils`: Reusable helper functions.
+- `services`: Match business logic, ball generation and result calculation.
+- `socket`: WebSocket connection management and event broadcasting.
+- `scripts`: Database seeding, testing and maintenance.
 
 ## 6. Database Design
 
 MongoDB Atlas is used for persistent storage.
 
-### Planned collections
+### Collections
 
-| Collection | Purpose |
-|---|---|
-| users | Fan and admin accounts |
-| matches | Match information and scoreboard |
-| balls | Individual delivery records |
-| predictions | Fan predictions and scores |
-| chats | Fan chat messages |
+| Collection | Purpose | Status |
+|---|---|---|
+| users | Fan and admin accounts | Implemented |
+| matches | Match information and scoreboard | Implemented |
+| balls | Individual delivery records | Implemented |
+| predictions | Fan predictions and scores | Planned |
+| chats | Fan chat messages | Planned |
 
 ### User model — Implemented
 
@@ -142,9 +151,28 @@ Passwords are hashed using bcryptjs before storage.
 
 The role field supports `fan` and `admin`.
 
-### Ball model — Planned
+### Match model — Implemented
 
-Each delivery will contain:
+The Match schema contains:
+
+- `matchId`
+- `team1`
+- `team2`
+- `status`
+- `currentInnings`
+- `innings`
+- `lastSeq`
+- `result`
+- `createdAt`
+- `updatedAt`
+
+The innings data maintains runs, wickets, legal deliveries and extras.
+
+The `lastSeq` field tracks the latest ball sequence number for a match.
+
+### Ball model — Implemented
+
+Each delivery contains:
 
 - `matchId`
 - `seq`
@@ -152,14 +180,19 @@ Each delivery will contain:
 - `over`
 - `ball`
 - `runs`
+- `batsmanRuns`
 - `extras`
-- `wicket`
+- `extraType`
+- `isWicket`
 - `commentary`
 - `createdAt`
 
-The sequence number will uniquely identify the order of deliveries within a match.
+Database indexes:
 
-A unique compound index on `matchId` and `seq` will prevent duplicate delivery sequence numbers.
+- Unique compound index on `matchId` and `seq`.
+- Unique compound index on `matchId`, `innings`, `over` and `ball`.
+
+These indexes prevent duplicate sequence numbers and duplicate delivery positions within a match.
 
 ### Prediction model — Planned
 
@@ -186,39 +219,26 @@ Chat records will contain:
 
 ## 7. Realtime Communication
 
-Socket.IO will handle realtime communication between the server and connected fans.
+The application uses the standard WebSocket protocol through the `ws` Node.js package.
+
+### WebSocket endpoint
+
+```text
+/ws?matchId=demo&since=0
+```
 
 ### Ball delivery flow
 
 1. The ball simulator generates a delivery.
-2. The backend validates the delivery.
-3. A monotonically increasing sequence number is assigned.
-4. The delivery is stored in MongoDB.
-5. The scoreboard is updated.
-6. The server broadcasts the ball event to connected fans.
-7. AI commentary is generated asynchronously.
+2. The match service assigns an increasing sequence number.
+3. The ball and scoreboard update are saved in a MongoDB transaction.
+4. The scoreboard is updated.
+5. The saved ball event is broadcast to connected fans.
+6. Future AI commentary will be generated asynchronously.
 
-The AI process must never block delivery broadcasting.
+The database transaction ensures that the ball record and scoreboard update remain consistent.
 
-### Reconnection and missed-ball recovery
-
-Every client maintains its latest processed sequence number.
-
-When a fan reconnects, the client supplies its last sequence number.
-
-The server retrieves all stored balls after that sequence number in ascending order.
-
-The server must ensure that replayed events are delivered before newer live events, without gaps or duplicates.
-
-The implementation will use an ordered replay-and-live handoff rather than relying on an independent database query and live subscription without synchronization.
-
-### Realtime contract
-
-WebSocket endpoint:
-
-`/ws?matchId=demo&since=0`
-
-Ball events use the following structure:
+### Ball event structure
 
 ```json
 {
@@ -227,23 +247,40 @@ Ball events use the following structure:
 }
 ```
 
-The complete event will include the delivery information and match data.
+The complete event also includes match ID, innings, over, ball, runs, extras, wicket information and commentary.
+
+### Reconnection and missed-ball recovery
+
+Every client maintains its latest processed sequence number.
+
+When a fan reconnects, the client supplies its last sequence number using the `since` query parameter.
+
+The server:
+
+1. Retrieves all stored balls after the supplied sequence number.
+2. Sorts historical events by increasing sequence number.
+3. Buffers incoming live events while historical replay is in progress.
+4. Sends any buffered events that are newer than the replayed events.
+5. Switches the connection to normal live broadcasting.
+
+This replay-and-live handoff prevents missed events and duplicate sequence delivery during reconnection.
 
 ## 8. Ball Simulator
 
-The application will include an always-live demo match with ID `demo`.
+The application includes an always-live demo match with ID `demo`.
 
-Simulator requirements:
+Simulator implementation:
 
-- Generate at least one delivery every three seconds.
-- Continue running in a loop.
-- Assign increasing sequence numbers.
-- Store every delivery.
-- Maintain correct scoreboard calculations.
-- Count legal deliveries when calculating overs.
-- Support administrative simulation controls.
+- Generates a delivery every three seconds.
+- Runs automatically after server startup.
+- Assigns increasing sequence numbers.
+- Stores each delivery in MongoDB.
+- Updates the scoreboard.
+- Counts legal deliveries when calculating overs.
+- Handles wickets and innings transitions.
+- Determines the match result after the second innings.
 
-The simulator is intended to provide a continuous demonstration without depending on an external cricket data provider.
+The simulator supports a continuous demonstration without depending on an external cricket data provider.
 
 ## 9. Authentication and Authorization
 
@@ -270,18 +307,20 @@ Authentication uses JSON Web Tokens.
 ### Roles
 
 **Fan**
+
 - View matches.
-- Submit predictions.
-- Participate in chat.
-- Ask match-related questions.
+- Submit predictions (planned).
+- Participate in chat (planned).
+- Ask match-related questions (planned).
 
 **Admin**
+
 - Perform administrative match operations.
-- Trigger the protected simulation endpoint.
+- Access protected administrative routes.
 
-Role authorization will be enforced by backend middleware rather than trusting frontend role information.
+Role authorization is enforced through backend middleware rather than trusting frontend role information.
 
-## 10. Predictions and Leaderboard
+## 10. Predictions and Leaderboard — Planned
 
 Fans will predict the total runs scored in the next over.
 
@@ -303,7 +342,7 @@ The leaderboard will calculate and display accumulated prediction scores.
 
 Database uniqueness constraints and server-side locking will prevent duplicate or late submissions.
 
-## 11. Fan Chat and AI Moderation
+## 11. Fan Chat and AI Moderation — Planned
 
 Fan chat will support realtime communication within a match.
 
@@ -313,19 +352,17 @@ Requirements:
 - Server-side rate limiting.
 - AI moderation before accepting a message.
 - Rejected abusive messages return HTTP 422.
-- Accepted messages are persisted and broadcast to the relevant match room.
+- Accepted messages are persisted and broadcast to the relevant match.
 
-AI moderation failures will be handled safely without silently accepting unmoderated messages.
-
-## 12. AI Integration
+## 12. AI Integration — Planned
 
 Gemini is the planned AI provider.
 
 ### AI Commentary
 
-The AI will generate one short commentary line for each ball.
+The AI will generate short commentary lines for ball events.
 
-Input will be restricted to the delivery data and relevant match context.
+Input will be restricted to delivery data and relevant match context.
 
 Commentary generation will run asynchronously so it does not delay score updates or realtime broadcasting.
 
@@ -343,8 +380,6 @@ Answers will be generated from retrieved database information.
 
 The AI must not invent statistics when the database does not contain sufficient information.
 
-Unsupported questions will receive an appropriate refusal.
-
 ### AI Guardrails
 
 - Use stored match data as the factual source.
@@ -354,7 +389,7 @@ Unsupported questions will receive an appropriate refusal.
 
 ## 13. Scalability and Performance
 
-The initial implementation will use a single Node.js server and Socket.IO instance.
+The current implementation uses a single Node.js server and WebSocket server.
 
 Potential scaling improvements:
 
@@ -363,7 +398,7 @@ Potential scaling improvements:
 - Efficient event broadcasting.
 - Pagination for historical ball feeds.
 - Separate asynchronous AI processing.
-- Horizontal scaling of the realtime infrastructure.
+- Horizontal scaling of realtime infrastructure.
 
 At high fan counts, WebSocket connections and event fan-out will likely become major scaling bottlenecks.
 
@@ -375,13 +410,17 @@ Redis-based distribution and load balancing will be considered as the system sca
 
 MongoDB provides flexible document structures and works naturally with delivery and event records.
 
-### Socket.IO instead of manual polling
+### Standard WebSocket instead of polling
 
-Socket.IO provides persistent connections, event-based communication and reconnection support.
+Standard WebSocket communication provides persistent, bidirectional connections and supports the required sequence-based replay protocol.
 
 ### Simulator instead of an external cricket API
 
 A custom simulator provides predictable, continuous demo data and makes testing independent of external providers.
+
+### MongoDB transactions for match events
+
+Ball insertion, sequence allocation and scoreboard updates are performed within a transaction to maintain data consistency.
 
 ### Asynchronous AI processing
 
@@ -396,17 +435,32 @@ AI generation can introduce latency. Keeping it separate from the live delivery 
 | MongoDB Atlas connection | Implemented |
 | User schema | Implemented |
 | Signup and login | Implemented |
-| JWT generation | Implemented |
-| JWT authorization middleware | Pending |
-| Match and ball models | Pending |
-| Ball simulator | Pending |
-| Realtime replay and broadcast | Pending |
+| JWT generation and verification | Implemented |
+| Role-based authorization | Implemented |
+| Match and Ball models | Implemented |
+| Match REST APIs | Implemented |
+| Ball simulator | Implemented |
+| Scoreboard and innings management | Implemented |
+| WebSocket live broadcasting | Implemented |
+| Historical replay and live handoff | Implemented |
+| Match result calculation | Implemented |
 | Predictions and leaderboard | Pending |
 | Fan chat and moderation | Pending |
 | AI commentary and Q&A | Pending |
+| Frontend match experience | Pending |
 | Deployment | Pending |
 
-This document will be updated as implementation progresses.
+### Development Milestones
+
+| Milestone | Description | Status |
+|---|---|---|
+| M1 | Authentication and roles | Completed |
+| M2 | Ball sequence and scoreboard | Completed |
+| M3 | WebSocket broadcasting and reconnect replay | Completed |
+| M4 | Predictions and scoring | Pending |
+| M5 | Fan chat and moderation | Pending |
+| M6 | AI commentary and grounded Q&A | Pending |
+| M7 | Responsive frontend and accessibility | Pending |
 
 ---
 
