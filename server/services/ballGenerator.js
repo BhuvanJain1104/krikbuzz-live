@@ -3,7 +3,7 @@ const Ball = require("../models/Ball");
 const Match = require("../models/Match");
 const { addBallEvent } = require("./matchService");
 const { getMatchResult } = require("./matchResultService");
-
+const { settleOverPredictions } = require("./predictionService");
 let generatorInterval = null;
 let isGenerating = false;
 
@@ -91,7 +91,16 @@ const generateNextBall = async (matchId = DEFAULT_MATCH_ID) => {
         isWicket,
         commentary
     });
+    // Settle predictions when the over is completed
+    if (savedBall.ball === 6) {
+        const settlement = await settleOverPredictions(
+            matchId,
+            inningsNumber,
+            over
+        );
 
+        console.log("Prediction settlement:", settlement);
+    }
     console.log(
         `Ball generated | Match: ${matchId} | ` +
         `Innings: ${inningsNumber} | ` +
