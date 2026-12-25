@@ -65,8 +65,6 @@ const startServer = async () => {
 
         server.listen(PORT, () => {
             console.log(`Krikbuzz Live server running on port ${PORT}`);
-
-            // Start automatic ball generation
             startBallGenerator();
         });
     } catch (error) {

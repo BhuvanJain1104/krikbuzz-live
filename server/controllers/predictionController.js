@@ -27,31 +27,21 @@ const submitPrediction = async (req, res) => {
             prediction
         });
 
-    } catch (error) {
-        console.error("Submit prediction error:", error.message);
-
-        if (error.code === 11000) {
-            return res.status(409).json({
-                success: false,
-                message: "You have already predicted for this over."
-            });
-        }
-
-        const clientErrors = [
-            "Invalid prediction bucket.",
-            "Match not found.",
-            "Predictions are only allowed for live matches.",
-            "The current innings has ended.",
-            "Predictions for this over are locked."
-        ];
-
-        const statusCode = clientErrors.includes(error.message) ? 400 : 500;
-
-        res.status(statusCode).json({
+    }catch (error) {
+    if (error.code === 11000) {
+        return res.status(409).json({
             success: false,
-            message: error.message || "Failed to submit prediction."
+            message: "You have already predicted this over."
         });
     }
+
+    console.error("Submit prediction error:", error.message);
+
+    res.status(400).json({
+        success: false,
+        message: error.message
+    });
+}
 };
 
 module.exports = { submitPrediction };

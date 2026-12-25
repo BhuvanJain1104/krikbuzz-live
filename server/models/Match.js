@@ -80,6 +80,10 @@ const matchSchema = new mongoose.Schema(
             type: Number,
             default: 0,
             min: 0
+        },
+        predictionRevision: {
+            type: Number,
+            default: 0
         }
     },
     { timestamps: true }
