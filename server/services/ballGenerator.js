@@ -8,7 +8,7 @@ const { settleOverPredictions } = require("./predictionService");
 let generatorInterval = null;
 let isGenerating = false;
 
-const DEFAULT_MATCH_ID = "prediction-test-01";
+const DEFAULT_MATCH_ID = "live-test-01";
 const INTERVAL_MS = 3000;
 const MAX_OVERS = 20;
 const MAX_WICKETS = 10;

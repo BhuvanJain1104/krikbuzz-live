@@ -6,7 +6,7 @@ import Home from "./pages/Home";
 import MatchCentre from "./pages/MatchCentre";
 import Auth from "./pages/Auth";
 import PredictionHistory from "./pages/PredictionHistory";
-
+import Leaderboard from "./pages/Leaderboard";
 import { getCurrentUser, logoutUser } from "./services/authService";
 
 import "./App.css";
@@ -58,7 +58,7 @@ function App() {
                 <h1>Krikbuzz Live</h1>
 
                 <div className="navbar-actions">
-                    <span>Live Cricket Centre</span>
+                    <Link to="/">Live Cricket Centre</Link>
 
                     {user ? (
                         <>
@@ -101,7 +101,10 @@ function App() {
                         )
                     }
                 />
-
+                <Route
+                    path="/leaderboard/:matchId"
+                    element={<Leaderboard />}
+                />
                 <Route path="*" element={<Home />} />
             </Routes>
         </div>

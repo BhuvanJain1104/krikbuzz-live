@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getMatches, getMatchBalls } from "../services/matchService";
 import PredictionPanel from "../components/PredictionPanel";
@@ -11,7 +10,7 @@ function MatchCentre({ user }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [connectionStatus, setConnectionStatus] = useState("Connecting");
-
+    const lastSeqRef = useRef(0);
     useEffect(() => {
         let socket;
         let cancelled = false;
@@ -64,7 +63,7 @@ function MatchCentre({ user }) {
                     (latest, ball) => Math.max(latest, ball.seq),
                     0
                 );
-
+                lastSeqRef.current = latestSeq;
                 // Connect after loading historical data
                 socket = new WebSocket(
                     `ws://localhost:5000/ws?matchId=${encodeURIComponent(matchId)}&since=${latestSeq}`
@@ -80,28 +79,22 @@ function MatchCentre({ user }) {
 
                         if (message.type !== "ball") return;
 
-                        setBalls((previousBalls) => {
-                            if (
-                                previousBalls.some(
-                                    (ball) => ball.seq === message.seq
-                                )
-                            ) {
-                                return previousBalls;
-                            }
+                        // Ignore duplicate or outdated deliveries
+                        if (message.seq <= lastSeqRef.current) return;
 
-                            return [...previousBalls, message];
-                        });
+                        // Mark this delivery as processed immediately
+                        lastSeqRef.current = message.seq;
 
-                        // Update scoreboard immediately
+                        // Add delivery to commentary
+                        setBalls((previousBalls) => [...previousBalls, message]);
+
+                        // Update scoreboard exactly once
                         setMatch((previousMatch) => {
                             if (!previousMatch) return previousMatch;
 
                             const inningsIndex = message.innings - 1;
 
-                            if (
-                                inningsIndex < 0 ||
-                                inningsIndex > 1
-                            ) {
+                            if (inningsIndex < 0 || inningsIndex > 1) {
                                 return previousMatch;
                             }
 
@@ -122,6 +115,7 @@ function MatchCentre({ user }) {
                                 innings: updatedInnings
                             };
                         });
+
                     } catch (err) {
                         console.error("Invalid WebSocket message:", err);
                     }
@@ -236,6 +230,11 @@ function MatchCentre({ user }) {
                         <p className="connection-status">
                             WebSocket: {connectionStatus}
                         </p>
+                    </div>
+                    <div className="match-actions">
+                        <Link to={`/leaderboard/${matchId}`}>
+                            View Match Leaderboard →
+                        </Link>
                     </div>
                     <PredictionPanel
                         matchId={matchId}
