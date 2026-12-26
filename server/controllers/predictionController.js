@@ -1,4 +1,4 @@
-
+const Prediction = require("../models/Prediction");
 const { createPrediction } = require("../services/predictionService");
 
 // @desc    Submit a prediction
@@ -27,21 +27,54 @@ const submitPrediction = async (req, res) => {
             prediction
         });
 
-    }catch (error) {
-    if (error.code === 11000) {
-        return res.status(409).json({
+    } catch (error) {
+        console.error("Prediction error:", error);
+
+        if (
+            error.message === "Predictions for this over are locked." ||
+            error.message === "Prediction already submitted."
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        if (error.message === "Match not found.") {
+            return res.status(404).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(400).json({
             success: false,
-            message: "You have already predicted this over."
+            message: error.message || "Unable to submit prediction."
         });
     }
+};
+// @desc    Get logged-in user's prediction history
+// @route   GET /api/predictions
+// @access  Private
+const getMyPredictions = async (req, res) => {
+    try {
+        const predictions = await Prediction.find({
+            userId: req.user._id
+        }).sort({ createdAt: -1 });
 
-    console.error("Submit prediction error:", error.message);
+        res.status(200).json({
+            success: true,
+            count: predictions.length,
+            predictions
+        });
+    } catch (error) {
+        console.error("Fetch predictions error:", error);
 
-    res.status(400).json({
-        success: false,
-        message: error.message
-    });
-}
+        res.status(500).json({
+            success: false,
+            message: "Unable to fetch prediction history."
+        });
+    }
 };
 
-module.exports = { submitPrediction };
+module.exports = { submitPrediction, getMyPredictions };

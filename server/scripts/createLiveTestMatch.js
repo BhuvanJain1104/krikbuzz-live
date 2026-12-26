@@ -12,7 +12,7 @@ const createMatch = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
 
-        const matchId = "live-test-01";
+        const matchId = "prediction-test-01";
 
         const existingMatch = await Match.findOne({ matchId });
 

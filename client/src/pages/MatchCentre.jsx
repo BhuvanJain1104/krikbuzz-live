@@ -1,11 +1,12 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getMatchBalls } from "../services/matchService";
-
-function MatchCentre() {
+import { getMatches, getMatchBalls } from "../services/matchService";
+import PredictionPanel from "../components/PredictionPanel";
+function MatchCentre({ user }) {
     const { matchId } = useParams();
 
+    const [match, setMatch] = useState(null);
     const [balls, setBalls] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -20,21 +21,51 @@ function MatchCentre() {
                 setLoading(true);
                 setError("");
 
-                // Fetch existing ball history
-                const data = await getMatchBalls(matchId);
+                // Fetch match details and ball history
+                const matchData = await getMatches();
+                const selectedMatch = matchData.matches.find(
+                    (item) => item.matchId === matchId
+                );
+
+                if (!selectedMatch) {
+                    throw new Error("Match not found.");
+                }
+
+                const ballData = await getMatchBalls(matchId);
 
                 if (cancelled) return;
 
-                const historicalBalls = data.balls || [];
+                const historicalBalls = ballData.balls || [];
+
+                // Calculate innings scores from ball history
+                const inningsScores = [1, 2].map((inningsNumber) => {
+                    const inningsBalls = historicalBalls.filter(
+                        (ball) => ball.innings === inningsNumber
+                    );
+
+                    return inningsBalls.reduce(
+                        (score, ball) => ({
+                            runs: score.runs + ball.runs,
+                            wickets: score.wickets + (ball.isWicket ? 1 : 0),
+                            legalBalls: score.legalBalls + 1
+                        }),
+                        { runs: 0, wickets: 0, legalBalls: 0 }
+                    );
+                });
+
+                setMatch({
+                    ...selectedMatch,
+                    innings: inningsScores
+                });
+
                 setBalls(historicalBalls);
 
-                // Find the latest received sequence number
                 const latestSeq = historicalBalls.reduce(
                     (latest, ball) => Math.max(latest, ball.seq),
                     0
                 );
 
-                // Connect only after historical data is loaded
+                // Connect after loading historical data
                 socket = new WebSocket(
                     `ws://localhost:5000/ws?matchId=${encodeURIComponent(matchId)}&since=${latestSeq}`
                 );
@@ -44,22 +75,56 @@ function MatchCentre() {
                 };
 
                 socket.onmessage = (event) => {
-                    const message = JSON.parse(event.data);
+                    try {
+                        const message = JSON.parse(event.data);
 
-                    if (message.type !== "ball") return;
+                        if (message.type !== "ball") return;
 
-                    setBalls((previousBalls) => {
-                        // Prevent duplicate deliveries
-                        if (
-                            previousBalls.some(
-                                (ball) => ball.seq === message.seq
-                            )
-                        ) {
-                            return previousBalls;
-                        }
+                        setBalls((previousBalls) => {
+                            if (
+                                previousBalls.some(
+                                    (ball) => ball.seq === message.seq
+                                )
+                            ) {
+                                return previousBalls;
+                            }
 
-                        return [...previousBalls, message];
-                    });
+                            return [...previousBalls, message];
+                        });
+
+                        // Update scoreboard immediately
+                        setMatch((previousMatch) => {
+                            if (!previousMatch) return previousMatch;
+
+                            const inningsIndex = message.innings - 1;
+
+                            if (
+                                inningsIndex < 0 ||
+                                inningsIndex > 1
+                            ) {
+                                return previousMatch;
+                            }
+
+                            const updatedInnings = [...previousMatch.innings];
+                            const currentScore = updatedInnings[inningsIndex];
+
+                            updatedInnings[inningsIndex] = {
+                                ...currentScore,
+                                runs: currentScore.runs + message.runs,
+                                wickets:
+                                    currentScore.wickets +
+                                    (message.isWicket ? 1 : 0),
+                                legalBalls: currentScore.legalBalls + 1
+                            };
+
+                            return {
+                                ...previousMatch,
+                                innings: updatedInnings
+                            };
+                        });
+                    } catch (err) {
+                        console.error("Invalid WebSocket message:", err);
+                    }
                 };
 
                 socket.onerror = () => {
@@ -73,7 +138,7 @@ function MatchCentre() {
             } catch (err) {
                 if (!cancelled) {
                     console.error("Match connection error:", err);
-                    setError("Unable to load match data.");
+                    setError(err.message || "Unable to load match data.");
                 }
             } finally {
                 if (!cancelled) {
@@ -84,7 +149,6 @@ function MatchCentre() {
 
         connectToMatch();
 
-        // Cleanup when leaving the page or changing match
         return () => {
             cancelled = true;
 
@@ -94,45 +158,121 @@ function MatchCentre() {
         };
     }, [matchId]);
 
+    const currentInnings = match
+        ? match.innings[match.currentInnings - 1]
+        : null;
+
+    const battingTeam = match
+        ? match.currentInnings === 1
+            ? match.team1
+            : match.team2
+        : null;
+
+    const overs = currentInnings
+        ? Math.floor(currentInnings.legalBalls / 6)
+        : 0;
+
+    const remainingBalls = currentInnings
+        ? currentInnings.legalBalls % 6
+        : 0;
+
+    const runRate =
+        currentInnings && currentInnings.legalBalls > 0
+            ? (
+                currentInnings.runs /
+                (currentInnings.legalBalls / 6)
+            ).toFixed(2)
+            : "0.00";
+
     return (
         <main className="container">
             <Link to="/">← Back to Matches</Link>
 
             <h2>Match Centre</h2>
 
-            <div className="match-card">
-                <h3>Match: {matchId}</h3>
+            {loading && <p>Loading match...</p>}
+            {error && <p className="error">{error}</p>}
 
-                <p>
-                    WebSocket: {connectionStatus}
-                </p>
-
-                <h3>Ball-by-Ball Commentary</h3>
-
-                {loading && <p>Loading deliveries...</p>}
-
-                {error && <p className="error">{error}</p>}
-
-                {!loading && !error && balls.length === 0 && (
-                    <p>No deliveries available.</p>
-                )}
-
-                <div className="ball-list">
-                    {balls.map((ball) => (
-                        <div className="ball-item" key={ball.seq}>
-                            <strong>
-                                {ball.over}.{ball.ball}
-                            </strong>
-
-                            <span>{ball.runs} runs</span>
-
+            {!loading && !error && match && (
+                <>
+                    <div className="match-card scoreboard">
+                        <div className="scoreboard-header">
                             <span>
-                                {ball.commentary || "Delivery completed"}
+                                {match.team1.name} vs {match.team2.name}
+                            </span>
+
+                            <span className={`status ${match.status}`}>
+                                {match.status.toUpperCase()}
                             </span>
                         </div>
-                    ))}
-                </div>
-            </div>
+
+                        <p className="batting-team">
+                            {battingTeam.name} ({battingTeam.shortName})
+                        </p>
+
+                        <h1 className="main-score">
+                            {currentInnings.runs}/{currentInnings.wickets}
+                        </h1>
+
+                        <div className="score-details">
+                            <div>
+                                <span>Overs</span>
+                                <strong>
+                                    {overs}.{remainingBalls}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <span>Run Rate</span>
+                                <strong>{runRate}</strong>
+                            </div>
+
+                            <div>
+                                <span>Innings</span>
+                                <strong>{match.currentInnings}</strong>
+                            </div>
+                        </div>
+
+                        <p className="connection-status">
+                            WebSocket: {connectionStatus}
+                        </p>
+                    </div>
+                    <PredictionPanel
+                        matchId={matchId}
+                        user={user}
+                        legalBalls={currentInnings.legalBalls}
+                        matchStatus={match.status}
+                    />
+
+                    <div className="match-card">
+                        <h3>Ball-by-Ball Commentary</h3>
+
+                        {balls.length === 0 && (
+                            <p>No deliveries available.</p>
+                        )}
+
+                        <div className="ball-list">
+                            {balls.map((ball) => (
+                                <div
+                                    className="ball-item"
+                                    key={ball.seq}
+                                >
+                                    <strong>
+                                        {ball.over}.{ball.ball}
+                                    </strong>
+
+                                    <span>{ball.runs} runs</span>
+
+                                    <span>
+                                        {ball.commentary ||
+                                            "Delivery completed"}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </>
+            )}
         </main>
     );
 }

@@ -4,10 +4,11 @@ const Match = require("../models/Match");
 const { addBallEvent } = require("./matchService");
 const { getMatchResult } = require("./matchResultService");
 const { settleOverPredictions } = require("./predictionService");
+
 let generatorInterval = null;
 let isGenerating = false;
 
-const DEFAULT_MATCH_ID = "demo";
+const DEFAULT_MATCH_ID = "prediction-test-01";
 const INTERVAL_MS = 3000;
 const MAX_OVERS = 20;
 const MAX_WICKETS = 10;
@@ -81,6 +82,7 @@ const generateNextBall = async (matchId = DEFAULT_MATCH_ID) => {
                     ? "SIX! What a hit!"
                     : `${runs} run(s) taken.`;
 
+    // Save the ball event
     const savedBall = await addBallEvent(matchId, {
         innings: inningsNumber,
         over,
@@ -91,7 +93,16 @@ const generateNextBall = async (matchId = DEFAULT_MATCH_ID) => {
         isWicket,
         commentary
     });
-    // Settle predictions when the over is completed
+
+    // Log ball generation immediately after saving
+    console.log(
+        `Ball generated | Match: ${matchId} | ` +
+        `Innings: ${inningsNumber} | ` +
+        `Seq: ${savedBall.seq} | Over: ${over}.${ball} | ` +
+        `Runs: ${runs} | Wicket: ${isWicket}`
+    );
+
+    // Settle predictions after the sixth ball is saved
     if (savedBall.ball === 6) {
         const settlement = await settleOverPredictions(
             matchId,
@@ -101,12 +112,6 @@ const generateNextBall = async (matchId = DEFAULT_MATCH_ID) => {
 
         console.log("Prediction settlement:", settlement);
     }
-    console.log(
-        `Ball generated | Match: ${matchId} | ` +
-        `Innings: ${inningsNumber} | ` +
-        `Seq: ${savedBall.seq} | Over: ${over}.${ball} | ` +
-        `Runs: ${runs} | Wicket: ${isWicket}`
-    );
 
     // Read updated scoreboard
     const updatedMatch = await Match.findOne({ matchId });
@@ -200,7 +205,7 @@ const completeCurrentInnings = async (
     }
 };
 
-// Start automatic generation for the demo match
+// Start automatic generation
 const startBallGenerator = () => {
     if (generatorInterval) {
         console.log("Ball generator is already running.");
