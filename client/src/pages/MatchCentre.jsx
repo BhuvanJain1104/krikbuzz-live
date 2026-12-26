@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getMatches, getMatchBalls } from "../services/matchService";
 import PredictionPanel from "../components/PredictionPanel";
+import LiveChat from "../components/LiveChat";
 function MatchCentre({ user }) {
     const { matchId } = useParams();
-
+    const [socketConnection, setSocketConnection] = useState(null);
     const [match, setMatch] = useState(null);
     const [balls, setBalls] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -68,7 +69,7 @@ function MatchCentre({ user }) {
                 socket = new WebSocket(
                     `ws://localhost:5000/ws?matchId=${encodeURIComponent(matchId)}&since=${latestSeq}`
                 );
-
+                setSocketConnection(socket);
                 socket.onopen = () => {
                     setConnectionStatus("Connected");
                 };
@@ -149,6 +150,8 @@ function MatchCentre({ user }) {
             if (socket) {
                 socket.close();
             }
+
+            setSocketConnection(null);
         };
     }, [matchId]);
 
@@ -242,7 +245,10 @@ function MatchCentre({ user }) {
                         legalBalls={currentInnings.legalBalls}
                         matchStatus={match.status}
                     />
-
+                    <LiveChat
+                        socket={socketConnection}
+                        user={user}
+                    />
                     <div className="match-card">
                         <h3>Ball-by-Ball Commentary</h3>
 

@@ -32,12 +32,31 @@ const broadcastBall = (ball) => {
             return;
         }
 
-        // Otherwise send the ball immediately
         client.send(message);
+    });
+};
+
+// Broadcast a chat message to everyone watching the same match
+const broadcastChatMessage = (matchId, chatMessage) => {
+    if (!wss) return;
+
+    const message = JSON.stringify({
+        type: "chat:message",
+        message: chatMessage
+    });
+
+    wss.clients.forEach((client) => {
+        if (
+            client.readyState === 1 &&
+            client.matchId === matchId
+        ) {
+            client.send(message);
+        }
     });
 };
 
 module.exports = {
     setWebSocketServer,
-    broadcastBall
+    broadcastBall,
+    broadcastChatMessage
 };
