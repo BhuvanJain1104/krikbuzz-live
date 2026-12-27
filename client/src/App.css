@@ -1201,3 +1201,646 @@ a {
         max-width: 90%;
     }
 }
+/* =========================================
+   LIVE PLAYER INFORMATION
+========================================= */
+
+.live-players {
+    margin: 22px 0;
+}
+
+.live-player-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.live-player-grid div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.live-player-grid span {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.live-player-grid strong {
+    color: var(--accent);
+    font-size: 16px;
+}
+
+/* =========================================
+   BATTING AND BOWLING SCORECARDS
+========================================= */
+
+.scorecard-section {
+    margin: 22px 0;
+}
+
+.scorecard-section h3 {
+    margin-bottom: 22px;
+}
+
+.scorecard-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.scorecard-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    background: var(--bg-secondary);
+}
+
+.scorecard-table th,
+.scorecard-table td {
+    padding: 16px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.scorecard-table th {
+    color: var(--text-muted);
+    background: #0a192b;
+    font-weight: 700;
+}
+
+.scorecard-table td {
+    color: var(--text-main);
+}
+
+.scorecard-table tbody tr:hover {
+    background: var(--bg-card-hover);
+}
+
+.scorecard-table td strong {
+    color: var(--accent);
+}
+
+.scorecard-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* =========================================
+   RESPONSIVE SCORECARDS
+========================================= */
+
+@media (max-width: 650px) {
+    .live-player-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .live-player-grid div {
+        padding: 14px;
+    }
+
+    .scorecard-section {
+        padding: 18px;
+    }
+
+    .scorecard-table th,
+    .scorecard-table td {
+        padding: 12px 10px;
+        font-size: 12px;
+    }
+}
+
+.innings-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.innings-score-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 14px;
+    color: #dce8f5;
+    background: #0b1b30;
+    border: 1px solid #29435e;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: 0.2s ease;
+}
+
+.innings-score-button:hover {
+    border-color: #ff843d;
+}
+
+.innings-score-button.active {
+    border-color: #ff843d;
+    background: #142b43;
+}
+
+.innings-team {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.innings-team span,
+.innings-score-button small {
+    color: #9aacc0;
+    font-size: 0.8rem;
+}
+
+.innings-total {
+    color: #ff843d;
+    font-size: 1.2rem;
+}
+
+.scorecard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.scorecard-heading p {
+    color: #9aacc0;
+    margin-top: 4px;
+}
+
+.scorecard-total {
+    color: #ff843d;
+    font-size: 1.4rem;
+    font-weight: 800;
+}
+
+.scorecard-innings-switch {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.scorecard-innings-switch button {
+    padding: 10px 18px;
+    color: #dce8f5;
+    background: #0b1b30;
+    border: 1px solid #29435e;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.scorecard-innings-switch button:hover {
+    border-color: #ff843d;
+}
+
+.scorecard-innings-switch button.active {
+    color: #fff;
+    background: #b95b2b;
+    border-color: #ff843d;
+}
+
+@media (max-width: 600px) {
+    .innings-score-button {
+        flex-wrap: wrap;
+    }
+
+    .scorecard-heading {
+        align-items: flex-start;
+    }
+
+    .scorecard-innings-switch button {
+        flex: 1;
+        padding: 9px 10px;
+    }
+}
+
+/* MATCH LIST PAGE */
+
+.matches-page {
+    padding-top: 35px;
+    padding-bottom: 50px;
+}
+
+.matches-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.matches-page-heading h2 {
+    margin-bottom: 5px;
+}
+
+.matches-page-heading p {
+    color: #91a5bb;
+    font-size: 0.9rem;
+}
+
+.matches-count {
+    padding: 7px 12px;
+    border: 1px solid #29435e;
+    border-radius: 20px;
+    color: #c5d4e5;
+    font-size: 0.8rem;
+}
+
+/* MATCH GRID */
+
+.match-list {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(290px, 1fr)
+    );
+    gap: 20px;
+}
+
+/* MATCH CARD */
+
+.match-result-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    padding: 19px;
+    text-decoration: none;
+    color: #e8f0fa;
+    background: linear-gradient(
+        145deg,
+        #142b43,
+        #0d1d31
+    );
+    border: 1px solid #29435e;
+    border-left: 3px solid #ff843d;
+    border-radius: 11px;
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.match-result-card:hover {
+    transform: translateY(-4px);
+    border-color: #ff843d;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.match-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 17px;
+}
+
+.match-format {
+    color: #91a5bb;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* TEAM ROW */
+
+.match-team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(145, 165, 187, 0.14);
+}
+
+.match-team-row.winning-team .match-team-identity strong {
+    color: #ffffff;
+}
+
+.match-team-identity {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.match-team-identity > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.match-team-identity strong {
+    color: #e8f0fa;
+    font-size: 0.95rem;
+}
+
+.match-team-identity small {
+    color: #91a5bb;
+    font-size: 0.72rem;
+}
+
+.match-team-flag,
+.match-team-flag-emoji {
+    width: 35px;
+    height: 27px;
+    flex-shrink: 0;
+    object-fit: contain;
+    font-size: 1.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.match-team-score {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.match-team-score strong {
+    color: #ff914f;
+    font-size: 1.12rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.match-team-score small {
+    color: #91a5bb;
+    font-size: 0.73rem;
+}
+
+/* RESULT */
+
+.match-result-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+    padding: 11px;
+    background: rgba(255, 132, 61, 0.09);
+    border: 1px solid rgba(255, 132, 61, 0.2);
+    border-radius: 7px;
+}
+
+.result-icon {
+    font-size: 1.3rem;
+}
+
+.match-result-footer > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.match-result-footer strong {
+    color: #ffae76;
+    font-size: 0.88rem;
+}
+
+.match-result-footer small {
+    color: #a9b9ca;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+/* LIVE FOOTER */
+
+.match-live-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+    color: #a9b9ca;
+    font-size: 0.8rem;
+}
+
+.live-indicator {
+    color: #65e6a0;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+/* VIEW MATCH CENTRE */
+
+.match-card-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 17px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(145, 165, 187, 0.14);
+    color: #f4a16e;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .matches-page {
+        padding-top: 22px;
+    }
+
+    .match-list {
+        grid-template-columns: 1fr;
+    }
+
+    .matches-page-heading {
+        align-items: flex-start;
+    }
+}
+
+.match-team-flag {
+    width: 42px;
+    height: 29px;
+    flex-shrink: 0;
+    object-fit: contain;
+    display: block;
+    border-radius: 3px;
+}
+
+.match-team-flag-fallback {
+    width: 42px;
+    height: 29px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.navbar-logo {
+  width: 145px;
+  height: 45px;
+  object-fit: contain;
+}
+
+/* =========================================
+   KRIKBUZZ LIVE — FINAL NAVBAR
+========================================= */
+
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 7%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    background: rgba(9, 23, 41, 0.97);
+    backdrop-filter: blur(14px);
+
+    border-bottom: 1px solid #263b52;
+    box-shadow: 0 5px 22px rgba(0, 0, 0, 0.22);
+}
+
+/* BRAND */
+
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.navbar-logo {
+    width: 49px;
+    height: 49px;
+
+    object-fit: contain;
+    border-radius: 9px;
+}
+
+.navbar-brand-name {
+    color: #f8fafc;
+    font-size: 21px;
+    font-weight: 850;
+    letter-spacing: -0.6px;
+    white-space: nowrap;
+}
+
+.navbar-brand-name strong {
+    color: #ff7a30;
+}
+
+/* NAVIGATION LINKS */
+
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 27px;
+}
+
+.navbar-actions .navbar-link {
+    color: #e5edf7;
+    font-size: 13px;
+    font-weight: 650;
+
+    transition: color 0.2s ease;
+}
+
+.navbar-actions .navbar-link:hover {
+    color: #ff914d;
+}
+
+.navbar-user {
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* LOGIN / LOGOUT */
+
+.navbar-logout,
+.navbar-login {
+    padding: 10px 19px;
+
+    border: 1px solid #ff7a30;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #ff914d;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.navbar-logout:hover,
+.navbar-login:hover {
+    background: #ff7a30;
+    color: #071426;
+}
+
+/* RESPONSIVE NAVBAR */
+
+@media (max-width: 700px) {
+    .navbar {
+        padding: 12px 4%;
+        min-height: 65px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .navbar-logo {
+        width: 38px;
+        height: 38px;
+    }
+
+    .navbar-brand-name {
+        font-size: 17px;
+    }
+
+    .navbar-actions {
+        gap: 13px;
+        flex-wrap: wrap;
+    }
+
+    .navbar-actions .navbar-link {
+        font-size: 11px;
+    }
+
+    .navbar-user {
+        display: none;
+    }
+}
+.matches-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+    grid-auto-rows: 1fr;
+}
+
+.match-card {
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.match-card-footer {
+    margin-top: auto;
+}

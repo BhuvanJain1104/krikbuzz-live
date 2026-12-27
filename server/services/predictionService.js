@@ -1,14 +1,15 @@
-
 const Match = require("../models/Match");
 const Ball = require("../models/Ball");
 const Prediction = require("../models/Prediction");
 
-// Submit a prediction for the upcoming over
+const ALLOWED_BUCKETS = ["0-5", "6-10", "11+"];
 
+const getMaxOvers = (format) =>
+    format === "ODI" ? 50 : 20;
+
+// Submit a prediction for the upcoming over.
 const createPrediction = async (userId, matchId, predictedBucket) => {
-    const allowedBuckets = ["0-5", "6-10", "11+"];
-
-    if (!allowedBuckets.includes(predictedBucket)) {
+    if (!ALLOWED_BUCKETS.includes(predictedBucket)) {
         throw new Error("Invalid prediction bucket.");
     }
 
@@ -18,7 +19,6 @@ const createPrediction = async (userId, matchId, predictedBucket) => {
         let savedPrediction;
 
         await session.withTransaction(async () => {
-            // Read the match inside the transaction
             const match = await Match.findOne({ matchId }).session(session);
 
             if (!match) {
@@ -33,18 +33,19 @@ const createPrediction = async (userId, matchId, predictedBucket) => {
 
             const innings = match.currentInnings;
             const inningsScore = match.innings[innings - 1];
+            const maxOvers = getMaxOvers(match.format);
 
             if (
                 inningsScore.wickets >= 10 ||
-                inningsScore.legalBalls >= 120
+                inningsScore.legalBalls >= maxOvers * 6
             ) {
                 throw new Error("The current innings has ended.");
             }
 
             const over = Math.floor(inningsScore.legalBalls / 6);
 
-            // Write to the same Match document that ball generation updates.
-            // This makes the two transactions conflict if they overlap.
+            // Ensure prediction and ball-generation transactions
+            // conflict if the match state changes simultaneously.
             const revisionUpdate = await Match.updateOne(
                 {
                     _id: match._id,
@@ -65,7 +66,7 @@ const createPrediction = async (userId, matchId, predictedBucket) => {
                 );
             }
 
-            // Check whether a ball has already started this over
+            // Predictions close as soon as the first delivery starts.
             const existingBall = await Ball.findOne({
                 matchId,
                 innings,
@@ -78,7 +79,6 @@ const createPrediction = async (userId, matchId, predictedBucket) => {
                 );
             }
 
-            // Create prediction within the same transaction
             const prediction = new Prediction({
                 matchId,
                 userId,
@@ -93,35 +93,38 @@ const createPrediction = async (userId, matchId, predictedBucket) => {
         });
 
         return savedPrediction;
-
     } finally {
         await session.endSession();
     }
 };
 
-
+// Settle predictions after six legal deliveries.
 const settleOverPredictions = async (matchId, innings, over) => {
-    // Fetch all deliveries from the completed over
     const balls = await Ball.find({
         matchId,
         innings,
         over
-    });
+    }).sort({ seq: 1 });
 
-    // Only settle a completed six-ball over
-    if (balls.length !== 6) {
+    const legalDeliveries = balls.filter(
+        ball =>
+            ball.isLegalBall !== false &&
+            ball.extraType !== "wide" &&
+            ball.extraType !== "no-ball"
+    );
+
+    if (legalDeliveries.length !== 6) {
         throw new Error(
-            "Cannot settle predictions: over is not complete."
+            `Cannot settle predictions: over has ${legalDeliveries.length} legal deliveries.`
         );
     }
 
-    // Calculate total runs
+    // Include runs from all deliveries, including wides and no-balls.
     const actualRuns = balls.reduce(
         (total, ball) => total + ball.runs,
         0
     );
 
-    // Determine actual bucket
     let actualBucket;
 
     if (actualRuns <= 5) {
@@ -132,9 +135,6 @@ const settleOverPredictions = async (matchId, innings, over) => {
         actualBucket = "11+";
     }
 
-    const buckets = ["0-5", "6-10", "11+"];
-
-    // Find pending predictions
     const predictions = await Prediction.find({
         matchId,
         innings,
@@ -145,11 +145,11 @@ const settleOverPredictions = async (matchId, innings, over) => {
     let predictionsSettled = 0;
 
     for (const prediction of predictions) {
-        const predictedIndex = buckets.indexOf(
+        const predictedIndex = ALLOWED_BUCKETS.indexOf(
             prediction.predictedBucket
         );
 
-        const actualIndex = buckets.indexOf(actualBucket);
+        const actualIndex = ALLOWED_BUCKETS.indexOf(actualBucket);
 
         let points = 0;
 
@@ -161,8 +161,6 @@ const settleOverPredictions = async (matchId, innings, over) => {
             points = 3;
         }
 
-        // Atomic update: only one settlement can change
-        // a prediction from pending to settled.
         const result = await Prediction.updateOne(
             {
                 _id: prediction._id,

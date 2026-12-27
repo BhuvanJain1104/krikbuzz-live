@@ -65,7 +65,7 @@ const startServer = async () => {
 
         server.listen(PORT, () => {
             console.log(`Krikbuzz Live server running on port ${PORT}`);
-            startBallGenerator();
+         startBallGenerator("ai-commentary-test");
         });
     } catch (error) {
         console.error("Server startup failed:", error.message);

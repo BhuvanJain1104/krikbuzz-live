@@ -1,13 +1,21 @@
 
 import { useEffect, useState } from "react";
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import {
+    Routes,
+    Route,
+    Link,
+    useNavigate
+} from "react-router-dom";
 
 import Home from "./pages/Home";
 import MatchCentre from "./pages/MatchCentre";
 import Auth from "./pages/Auth";
 import PredictionHistory from "./pages/PredictionHistory";
 import Leaderboard from "./pages/Leaderboard";
-import { getCurrentUser, logoutUser } from "./services/authService";
+import {
+    getCurrentUser,
+    logoutUser
+} from "./services/authService";
 
 import "./App.css";
 
@@ -17,7 +25,6 @@ function App() {
 
     const navigate = useNavigate();
 
-    // Restore login session after page refresh
     useEffect(() => {
         const verifySession = async () => {
             const token = sessionStorage.getItem("token");
@@ -31,7 +38,10 @@ function App() {
                 const data = await getCurrentUser();
                 setUser(data.user);
             } catch (error) {
-                console.error("Session verification failed:", error);
+                console.error(
+                    "Session verification failed:",
+                    error
+                );
                 logoutUser();
             } finally {
                 setAuthLoading(false);
@@ -41,7 +51,6 @@ function App() {
         verifySession();
     }, []);
 
-    // Logout user
     const handleLogout = () => {
         logoutUser();
         setUser(null);
@@ -49,37 +58,79 @@ function App() {
     };
 
     if (authLoading) {
-        return <p className="container">Checking session...</p>;
+        return (
+            <p className="container">
+                Checking session...
+            </p>
+        );
     }
 
     return (
         <div className="app">
-            <header className="navbar">
-                <h1>Krikbuzz Live</h1>
 
-                <div className="navbar-actions">
-                    <Link to="/">Live Cricket Centre</Link>
+            {/* MAIN NAVBAR */}
+            <header className="navbar">
+
+                <Link
+                    to="/"
+                    className="navbar-brand"
+                    aria-label="Krikbuzz Live home"
+                >
+                    <img
+                        src="/krikbuzz-logo.png"
+                        alt="Krikbuzz Live logo"
+                        className="navbar-logo"
+                    />
+
+                    <span className="navbar-brand-name">
+                        Krikbuzz <strong>Live</strong>
+                    </span>
+                </Link>
+
+                <nav className="navbar-actions">
+
+                    <Link to="/" className="navbar-link">
+                        Live Cricket Centre
+                    </Link>
 
                     {user ? (
                         <>
-                            <span>Hi, {user.name}</span>
+                            <span className="navbar-user">
+                                Hi, {user.name}
+                            </span>
 
-                            <Link to="/predictions">
+                            <Link
+                                to="/predictions"
+                                className="navbar-link"
+                            >
                                 My Predictions
                             </Link>
 
-                            <button onClick={handleLogout}>
+                            <button
+                                className="navbar-logout"
+                                onClick={handleLogout}
+                            >
                                 Logout
                             </button>
                         </>
                     ) : (
-                        <Link to="/login">Login</Link>
+                        <Link
+                            to="/login"
+                            className="navbar-login"
+                        >
+                            Login
+                        </Link>
                     )}
-                </div>
+
+                </nav>
             </header>
 
+            {/* APPLICATION ROUTES */}
             <Routes>
-                <Route path="/" element={<Home />} />
+                <Route
+                    path="/"
+                    element={<Home />}
+                />
 
                 <Route
                     path="/match/:matchId"
@@ -101,12 +152,18 @@ function App() {
                         )
                     }
                 />
+
                 <Route
                     path="/leaderboard/:matchId"
                     element={<Leaderboard />}
                 />
-                <Route path="*" element={<Home />} />
+
+                <Route
+                    path="*"
+                    element={<Home />}
+                />
             </Routes>
+
         </div>
     );
 }
