@@ -226,10 +226,12 @@ function MatchCentre({ user }) {
 
                 lastSeqRef.current = latestSeq;
 
+                const wsBaseUrl =
+                    import.meta.env.VITE_WS_URL ||
+                    "ws://localhost:5000/ws";
+
                 socket = new WebSocket(
-                    `ws://localhost:5000/ws?matchId=${encodeURIComponent(
-                        matchId
-                    )}&since=${latestSeq}`
+                    `${wsBaseUrl}?matchId=${encodeURIComponent(matchId)}&since=${latestSeq}`
                 );
 
                 setSocketConnection(socket);
@@ -592,9 +594,8 @@ function MatchCentre({ user }) {
                         <button
                             key={number}
                             type="button"
-                            className={`innings-score-button ${
-                                selectedInnings === number ? "active" : ""
-                            }`}
+                            className={`innings-score-button ${selectedInnings === number ? "active" : ""
+                                }`}
                             onClick={() => setScorecardInnings(number)}
                         >
                             <span className="innings-team">

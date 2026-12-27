@@ -1,14 +1,12 @@
-
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:5000/api",
+    baseURL: `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`,
     headers: {
         "Content-Type": "application/json"
     }
 });
 
-// Automatically attach JWT to protected API requests
 api.interceptors.request.use(
     (config) => {
         const token = sessionStorage.getItem("token");
